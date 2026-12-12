@@ -4,6 +4,8 @@ Upload invoices, receipts, scanned PDFs, images and spreadsheets → extract str
 (OCR + rules + Claude) → validate it → review and correct it → search it (keyword + semantic) →
 cross-verify documents against each other (PDF↔PDF, PDF↔Excel).
 
+**🎬 Video overview:** [watch AI_Document_Intelligence.mp4](docs/media/AI_Document_Intelligence.mp4) (18 MB, opens in GitHub's player; use *Download raw file* if it doesn't play inline)
+
 | | |
 |---|---|
 | **Backend** | Python 3.12, FastAPI, SQLAlchemy 2, RQ (Redis) workers |
