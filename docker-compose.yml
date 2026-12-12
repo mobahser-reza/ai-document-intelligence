@@ -1,0 +1,66 @@
+# Production-like stack: PostgreSQL + pgvector, Redis + RQ workers, FastAPI, React (nginx).
+#   docker compose up --build        -> UI on http://localhost:8080, API docs on http://localhost:8000/docs
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: docintel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docintel}
+      POSTGRES_DB: docintel
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docintel"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment: &backend_env
+      DATABASE_URL: postgresql+psycopg://docintel:${POSTGRES_PASSWORD:-docintel}@postgres:5432/docintel
+      QUEUE_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:8080
+    volumes: [uploads:/data/uploads]
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  worker:
+    build: ./backend
+    # SimpleWorker keeps OCR/embedding models loaded between jobs (no fork per job)
+    command: ["rq", "worker", "--url", "redis://redis:6379/0", "--worker-class", "rq.worker.SimpleWorker",
+              "documents", "indexing"]
+    env_file:
+      - path: .env
+        required: false
+    environment: *backend_env
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      api: {condition: service_started}   # api creates the schema on startup
+    deploy:
+      replicas: 2   # scale OCR/LLM throughput: docker compose up --scale worker=N
+
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:

@@ -1,0 +1,27 @@
+# --- API ---
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
+pydantic==2.14.3
+pydantic-settings==2.16.4
+# --- database / queue ---
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
+pgvector==0.5.1
+redis==8.2.0
+rq==3.1.0
+# --- document processing / OCR ---
+pymupdf==2.0
+rapidocr==3.10.0
+onnxruntime==1.29.0
+opencv-python-headless==5.1.0.95
+pillow==12.3.0
+numpy==2.5.2
+pandas==3.0.6
+openpyxl==3.1.5
+xlrd==2.0.2
+defusedxml==0.7.1
+pytesseract==0.3.13
+# --- AI ---
+anthropic==2.10.0
+fastembed==0.9.1
